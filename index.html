@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#a52bc9"><title>La Garrita de Misty</title><link rel="stylesheet" href="style.css"></head>
+<body><main class="juego cargando" aria-busy="true">
+<section class="pantalla-carga" id="carga" aria-label="Carga del juego">
+<div class="arte-carga">
+<img src="pantalladecarga.png" alt="La Garrita de Misty — Cargando diversión" fetchpriority="high">
+<progress id="carga-progreso" max="100" value="0" aria-label="Recursos cargados"></progress><span id="carga-porcentaje">0%</span>
+</div>
+<p id="carga-texto" role="status" class="carga-estado">Cargando diversión…</p>
+<p id="carga-error" hidden></p><button id="carga-reintentar" hidden>Reintentar</button>
+</section>
+<audio id="musica-fondo" src="musicaarcade.mp4" loop preload="none"></audio>
+<input type="checkbox" id="control-audio" disabled class="oculto" aria-label="Cambiar icono de audio">
+<section class="pantalla-inicio" id="inicio" inert aria-hidden="true">
+<div class="fondo"></div><div class="iluminacion"></div><div class="luz izquierda"></div><div class="luz derecha"></div>
+<div class="particulas" aria-hidden="true"><span>✦</span><span>♥</span><span>🐾</span><span>✧</span><span>♥</span><span>✦</span><span>🐾</span><span>✧</span><span>♥</span><span>✦</span><span>🐾</span><span>✧</span></div>
+<label for="control-audio" class="sonido"><img class="mute" src="botonmute.png" alt="Mute"><img class="audio" src="botonaudio.png" alt="Audio"></label>
+<div class="titulo"><img src="titulojuego.png" alt="La Garrita de Misty"></div>
+<div class="personaje"><div class="sombra"></div><img src="mistyinicio.png" alt="Misty"></div>
+<button class="play" id="play" aria-label="Jugar"><img src="botonplay.png" alt=""></button>
+</section>
+<section class="pantalla-juego" id="partida" inert aria-hidden="true">
+<div class="fondo-juego"></div>
+<label for="control-audio" class="sonido"><img class="mute" src="botonmute.png" alt="Mute"><img class="audio" src="botonaudio.png" alt="Audio"></label>
+<div class="zona-maquina">
+<img class="maquina" src="maquina.png" alt="Máquina de peluches">
+<div class="cabina" id="cabina" aria-label="Arrastrar para posicionar la garra">
+<img id="peluches" class="peluches" src="peluchesmaquina.png" alt="Peluches">
+<div class="riel"></div>
+<div class="carro" id="carro"><div class="soporte"></div><div class="cable" id="cable"></div><div class="garra" id="garra"><img src="garramaquina.png" alt="Garra"><img id="captura" class="captura-real" alt="" hidden></div></div>
+</div>
+<div class="halo-entrega" aria-hidden="true"></div><img id="entregaReal" class="entrega-real" alt="" hidden>
+<div class="brillo-maquina" aria-hidden="true"></div>
+
+<img class="cristal" src="cristalmaquina.png" alt="">
+</div>
+<div class="controles">
+<div class="joystick" id="joystick" role="slider" tabindex="0" aria-label="Mover garra" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><div class="palanca" id="palanca"><img src="palancamaquina.png" alt=""></div><span class="flecha izq">◀</span><span class="flecha der">▶</span></div>
+<button class="agarrar" id="agarrar" aria-label="Bajar garra"><img src="botonmaquina.png" alt=""></button>
+</div><p class="estado" id="estado" aria-live="polite">Arrastrá la palanca o tocá la cabina.</p>
+</section>
+<section class="pantalla-victoria" id="victoria" inert aria-hidden="true">
+<div class="arte-victoria">
+<img class="fondo-victoria" src="pantallaganadora.png" alt="¡Felicidades! Ganaste un premio para tu próxima carga">
+<div class="confeti-victoria" id="confeti-victoria" aria-hidden="true"></div>
+<div class="peluche-victoria"><img id="peluche-ganador" alt=""></div>
+<p class="premio-victoria" id="premio-victoria" aria-live="polite"></p>
+<a id="reclamar" class="reclamar-victoria" target="_blank" rel="noopener noreferrer" aria-label="Reclamar mi premio por WhatsApp"></a>
+</div>
+</section></main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const partida=$('partida'), inicio=$('inicio'), joystick=$('joystick'), palanca=$('palanca'), carro=$('carro'), cable=$('cable'), garra=$('garra'), agarrar=$('agarrar'), cabina=$('cabina'), estado=$('estado');
+let x=50,v=0,input=0,tilt=0,tiltV=0,depth=0,phase='idle',elapsed=0,activePointer=null,startX=0,last=0,started=false;
+let directPointer=null, directTarget=null;
+const peluches=$('peluches'), audioControl=$('control-audio');
+let audioCtx, motor, motorGain, deliveryStart=50, maxDepth=0;
+const captura=$('captura'), entregaReal=$('entregaReal');
+const colores=['rosa','azul','violeta','verde','naranja','dorado'];
+const archivos=colores.map(color=>'peluche'+color+'.png');
+const resultados=[
+ {premio:'1.000 fichas',peso:20,telefono:'5491162462616'},
+ {premio:'10%',peso:20,telefono:'5491162461492'},
+ {premio:'20%',peso:15,telefono:'5491162461492'},
+ {premio:'500 fichas',peso:20,telefono:'5491162462616'},
+ {premio:'15%',peso:15,telefono:'5491162461492'},
+ {premio:'25%',peso:10,telefono:'5491162462616'}
+];
+const clavePartida='garrita-misty-resultado-v1';
+function resultadoGuardado(){try{const r=localStorage.getItem(clavePartida);if(r===null)return null;const n=Number(r);return Number.isInteger(n)&&n>=0&&n<resultados.length?n:null;}catch{return null;}}
+function guardarResultado(n){try{localStorage.setItem(clavePartida,String(n));}catch{}}
+function sortear(){let n=Math.random()*100;for(let i=0;i<resultados.length;i++){n-=resultados[i].peso;if(n<0)return i;}return resultados.length-1;}
+function mostrarVictoria(){
+ if(elegido===null)return;
+ const r=resultados[elegido], color=colores[elegido], nombre=color[0].toUpperCase()+color.slice(1);
+ const victoria=$('victoria'), premio=$('premio-victoria'), imagen=$('peluche-ganador');
+ imagen.src=archivos[elegido];imagen.alt='Peluche '+nombre;
+ premio.textContent=r.premio;premio.classList.toggle('fichas',r.premio.includes('fichas'));
+ victoria.classList.toggle('victoria-dorada',color==='dorado');
+ const mensaje=`¡Hola! 🐾 Acabo de jugar a *La Garrita de Misty*.\n\n🧸 Peluche obtenido: *${nombre}*\n🎁 Premio ganado: *${r.premio}*\n\n¡Quisiera reclamar mi premio! 💖`;
+ $('reclamar').href='https://wa.me/'+r.telefono+'?text='+encodeURIComponent(mensaje);
+ const confeti=$('confeti-victoria');confeti.replaceChildren();
+ const paleta=color==='dorado'?['#ffcf32','#fff4b4','#ff9c16']:['#ff56c9','#55e9ff','#ffe14e','#bc7aff','#ffffff'];
+ for(let i=0;i<42;i++){const p=document.createElement('i');p.style.setProperty('--x',Math.random()*100+'%');p.style.setProperty('--delay',Math.random()*2+'s');p.style.setProperty('--dur',2.8+Math.random()*2+'s');p.style.setProperty('--drift',(Math.random()-.5)*100+'px');p.style.background=paleta[i%paleta.length];confeti.append(p);}
+ started=false;updateMotor(false);cancelAnimationFrame(frame);frame=0;
+ inicio.inert=true;inicio.setAttribute('aria-hidden','true');partida.inert=true;partida.setAttribute('aria-hidden','true');
+ victoria.inert=false;victoria.setAttribute('aria-hidden','false');juego.classList.add('victoria-activa');
+}
+
+const juego=document.querySelector('.juego');
+const recursos=[...new Set([...document.querySelectorAll('img[src]')].map(img=>img.getAttribute('src')).concat(['fondoinicio.png','fondojuego.png'],archivos))];
+const imagenesListas=new Map();
+function cargarImagen(src){return new Promise((resolve,reject)=>{
+ const img=new Image(); let timer;
+ const terminar=(error)=>{clearTimeout(timer);img.onload=img.onerror=null;error?reject(new Error(src)):resolve(img);};
+ img.onerror=()=>terminar(true);
+ img.onload=async()=>{try{if(img.decode)await img.decode();terminar(false);}catch{terminar(true);}};
+ timer=setTimeout(()=>terminar(true),20000);img.src=src;
+});}
+async function cargarJuego(){
+ const boton=$('carga-reintentar'), error=$('carga-error');boton.hidden=true;error.hidden=true;$('carga').classList.remove('error-carga');
+ $('carga-texto').textContent='Cargando diversión…';let hechos=imagenesListas.size;
+ function progreso(){const p=Math.round(hechos/recursos.length*100);$('carga-progreso').value=p;$('carga-porcentaje').textContent=p+'%';}
+ progreso();const fallos=[];
+ await Promise.all(recursos.filter(src=>!imagenesListas.has(src)).map(async src=>{try{imagenesListas.set(src,await cargarImagen(src));hechos++;progreso();}catch{fallos.push(src);}}));
+ if(fallos.length){$('carga').classList.add('error-carga');$('carga-texto').textContent='No se pudieron cargar todos los recursos.';error.textContent=fallos.join(', ');error.hidden=false;boton.hidden=false;return;}
+ $('carga-texto').textContent='¡Todo listo!';
+ await new Promise(resolve=>setTimeout(resolve,350));
+ requestAnimationFrame(()=>{juego.classList.remove('cargando');juego.classList.add('carga-lista');juego.setAttribute('aria-busy','false');inicio.inert=false;inicio.setAttribute('aria-hidden','false');audioControl.disabled=false;$('carga').inert=true;$('carga').setAttribute('aria-hidden','true');const previo=resultadoGuardado();if(previo!==null){elegido=previo;mostrarVictoria();}});
+}
+$('carga-reintentar').addEventListener('click',cargarJuego);
+let elegido=null, leverAngle=0, prevX=50, motionV=0;
+function prepararCaptura(){
+ elegido=sortear();guardarResultado(elegido);
+ captura.src=archivos[elegido]; entregaReal.src=archivos[elegido];
+ captura.classList.toggle('dorado',colores[elegido]==='dorado');
+ entregaReal.classList.toggle('dorado',colores[elegido]==='dorado');
+ captura.style.translate='';captura.hidden=true;entregaReal.hidden=true;
+ partida.classList.remove('entregado','especial','impacto');
+}
+function profundidadCaptura(){
+ const h=Math.max(1,cabina.clientHeight);
+ const pila=peluches.offsetTop/h;
+ const alto=garra.firstElementChild.offsetHeight/h;
+ // Introducir únicamente las pinzas en la pila, sin atravesar su base.
+ const contacto=Math.min(.96,pila+Math.min(.12, peluches.offsetHeight/h*.40));
+ return clamp(contacto-.11-alto,.05,.82);
+}
+function vibrar(){try{navigator.vibrate?.(45);}catch(e){}}
+
+function audioReady(){if(!audioControl.checked)return;try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});}catch(e){}}
+function tone(freq,end,duration,type='sine'){if(!audioControl.checked||!audioCtx)return;const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+duration);g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.001,t+duration);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+duration);}
+function updateMotor(on){
+ if(!audioControl.checked||!audioCtx)on=false;
+ if(on&&!motor){motor=audioCtx.createOscillator();motorGain=audioCtx.createGain();motor.type='triangle';motor.frequency.value=78;motorGain.gain.value=.001;motor.connect(motorGain).connect(audioCtx.destination);motor.start();}
+ if(on&&motor){const t=audioCtx.currentTime;const f=phase==='rise'?115:phase==='drop'?66:88+Math.abs(motionV)*.45;motor.frequency.setTargetAtTime(f,t,.08);motorGain.gain.setTargetAtTime(.025,t,.06);}
+ else if(motor){const o=motor,g=motorGain,t=audioCtx.currentTime;g.gain.setTargetAtTime(.001,t,.035);o.stop(t+.16);o.onended=()=>{o.disconnect();g.disconnect();};motor=null;motorGain=null;}
+}
+function impacto(){tone(105,48,.22,'triangle');tone(680,320,.065,'sine');}
+function celebracion(){const notas=colores[elegido]==='dorado'?[523,659,784,1047,1319]:[523,659,784];notas.forEach((f,i)=>setTimeout(()=>tone(f,f*1.02,.22,'sine'),i*110));}
+const musicaFondo=$('musica-fondo');
+musicaFondo.volume=.25;
+function sincronizarMusica(){if(audioControl.checked&&!document.hidden){musicaFondo.play().catch(()=>{});}else{musicaFondo.pause();}}
+audioControl.addEventListener('change',()=>{audioReady();sincronizarMusica();if(!audioControl.checked)updateMotor(false);});
+document.addEventListener('visibilitychange',sincronizarMusica);
+function nextPhase(name,message){phase=name;elapsed=0;partida.dataset.fase=name;estado.textContent=message;}
+
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const ease=t=>{t=clamp(t,0,1);return t*t*t*(t*(t*6-15)+10)};
+$('play').addEventListener('click',()=>{document.querySelector('.juego').classList.add('jugando');inicio.inert=true;inicio.setAttribute('aria-hidden','true');partida.inert=false;partida.setAttribute('aria-hidden','false');started=true;activarLoop();audioReady();sincronizarMusica();});
+function setInput(n){directTarget=null;input=clamp(n,-1,1);joystick.setAttribute('aria-valuenow',Math.round(input*100));}
+joystick.addEventListener('pointerdown',e=>{if(phase!=='idle'||activePointer!==null||directPointer!==null)return;e.preventDefault();audioReady();tone(200,120,.08,'triangle');activePointer=e.pointerId;startX=e.clientX;joystick.setPointerCapture(e.pointerId);setInput(0);});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId!==activePointer)return;setInput((e.clientX-startX)/Math.max(22,joystick.clientWidth*.26));});
+function release(e){if(e.pointerId!==activePointer)return;activePointer=null;setInput(0);}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(event,release);
+joystick.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();if(phase==='idle')setInput(e.key==='ArrowLeft'?-1:1);});
+joystick.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))setInput(0);});
+joystick.addEventListener('blur',()=>setInput(0));
+window.addEventListener('blur',()=>{activePointer=null;directPointer=null;setInput(0);updateMotor(false);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)updateMotor(false);});
+function aim(e){const r=cabina.getBoundingClientRect();directTarget=clamp((e.clientX-r.left)/r.width*100,11,89);input=0;}
+cabina.addEventListener('pointerdown',e=>{if(phase!=='idle'||activePointer!==null||directPointer!==null)return;e.preventDefault();directPointer=e.pointerId;cabina.setPointerCapture(e.pointerId);aim(e);});
+cabina.addEventListener('pointermove',e=>{if(e.pointerId===directPointer)aim(e);});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])cabina.addEventListener(event,e=>{if(e.pointerId===directPointer)directPointer=null;});
+agarrar.addEventListener('click',()=>{if(phase!=='idle')return;audioReady();tone(440,660,.12);setInput(0);activePointer=null;directPointer=null;v=0;prepararCaptura();maxDepth=profundidadCaptura();partida.classList.add('capturando');agarrar.disabled=true;agarrar.classList.add('activa');garra.classList.add('abierta');nextPhase('drop','Bajando la garra…');});
+let frame=0;
+function activarLoop(){if(started&&!document.hidden&&!frame){last=performance.now();frame=requestAnimationFrame(tick);}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;activePointer=null;directPointer=null;setInput(0);}else activarLoop();});
+function tick(now){frame=0;const dt=document.hidden?0:Math.min((now-last)/1000||0,.033);last=now;if(started){
+ if(phase==='idle'){const target=directTarget===null?input*58:clamp((directTarget-x)*7,-75,75);v+=(target-v)*(1-Math.exp(-9*dt));x+=v*dt;if(directTarget!==null&&Math.abs(directTarget-x)<.15&&Math.abs(v)<2){x=directTarget;v=0;}const limit=11;if(x<limit||x>100-limit){x=clamp(x,limit,100-limit);v=0;}}
+ else {elapsed+=dt;
+ if(phase==='drop'){depth=maxDepth*ease(elapsed/1.8);if(elapsed>=1.8){garra.classList.remove('abierta');garra.classList.add('cerrada');peluches.classList.add('reaccion');tone(190,90,.18,'triangle');vibrar();nextPhase('hold','Agarrando un peluche…');}}
+ else if(phase==='hold'){if(elapsed>=1.45){peluches.classList.remove('reaccion');captura.hidden=false;if(colores[elegido]==='dorado')partida.classList.add('especial');nextPhase('rise','Subiendo la garra…');}}
+ else if(phase==='rise'){depth=maxDepth*(1-ease(elapsed/2));if(elapsed>=2){depth=0;deliveryStart=x;nextPhase('deliver','Llevando el peluche a la salida…');}}
+ else if(phase==='deliver'){x=deliveryStart+(50-deliveryStart)*ease(elapsed/1.35);if(elapsed>=1.35){garra.classList.remove('cerrada');garra.classList.add('abierta');tone(260,85,.3,'triangle');nextPhase('release','Soltando el peluche…');}}
+ else if(phase==='release'){
+ captura.style.translate='0 '+(smooth(elapsed/.55)*Math.max(0,cabina.clientHeight-captura.offsetHeight-garra.offsetTop-captura.offsetTop))+'px';
+ if(elapsed>=.55&&entregaReal.hidden){captura.hidden=true;entregaReal.hidden=false;partida.classList.add('entregado');}
+ if(elapsed>=1.05&&!partida.classList.contains('impacto')){partida.classList.add('impacto');impacto();celebracion();}
+ if(elapsed>=2.4){garra.classList.remove('abierta');agarrar.classList.remove('activa');partida.classList.remove('capturando');captura.style.translate='';nextPhase('finished','¡Peluche '+colores[elegido]+' entregado!');mostrarVictoria();}
+ }
+ }
+ updateMotor(!document.hidden&&(Math.abs(v)>2||['drop','rise','deliver'].includes(phase)));
+ if(dt>0){motionV=(x-prevX)/dt;prevX=x;}const targetTilt=-motionV*.10;tiltV+=(targetTilt-tilt)*30*dt;tiltV*=Math.exp(-4.5*dt);tilt+=tiltV*dt;leverAngle+=(input*15-leverAngle)*(1-Math.exp(-15*dt));carro.style.left=x+'%';cable.style.height=(8+depth*100)+'%';garra.style.top=(11+depth*100)+'%';garra.style.transform=`rotate(${clamp(tilt,-7,7)}deg)`;palanca.style.transform=`translateX(-50%) rotate(${leverAngle}deg)`;
+ }if(started&&!document.hidden)frame=requestAnimationFrame(tick);}
+cargarJuego();
+
+</script></body></html>

@@ -1,0 +1,178 @@
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body{display:flex;justify-content:center;align-items:center;background:#160b29;font-family:Arial,sans-serif;user-select:none}
+img{display:block;width:100%;pointer-events:none;-webkit-user-drag:none}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,.joystick:focus-visible{outline:3px solid white;outline-offset:3px}
+.juego{position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;background:#190c32}
+.oculto{position:absolute;width:1px;height:1px;opacity:0}
+.pantalla-inicio,.pantalla-juego{position:absolute;inset:0;overflow:hidden;transition:opacity .7s,transform .7s,visibility .7s}
+.pantalla-juego{opacity:0;visibility:hidden;transform:scale(1.04);pointer-events:none}
+.jugando .pantalla-juego{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+.jugando .pantalla-inicio{opacity:0;visibility:hidden;transform:scale(1.08);pointer-events:none}
+.fondo,.fondo-juego{position:absolute;inset:0;background:url(fondoinicio.png) center/cover no-repeat}
+.fondo{animation:aparecer 1s both}
+.fondo-juego{background-image:url(fondojuego.png);filter:brightness(.72)}
+.iluminacion{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#ff64dc20,transparent 65%),linear-gradient(transparent 75%,#19002d33);animation:luz 6s infinite alternate}
+.luz{position:absolute;top:20%;width:65%;height:55%;animation:luz 5s infinite alternate}
+.izquierda{left:-20%;background:radial-gradient(ellipse,#ff1eb43b,transparent 70%)}
+.derecha{right:-20%;background:radial-gradient(ellipse,#00dcff33,transparent 70%);animation-delay:-3s}
+.titulo{position:absolute;top:6%;left:3%;width:94%;z-index:6;animation:entrada 1.2s .3s both}
+.titulo img{max-height:27dvh;object-fit:contain;filter:drop-shadow(0 0 10px #ff32ce88)}
+.titulo:after,.play:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#ffffffaa 50%,transparent 60%);background-size:300% 100%;mask:url(titulojuego.png) center/contain no-repeat;-webkit-mask:url(titulojuego.png) center/contain no-repeat;animation:reflejo 6s infinite;pointer-events:none}
+.personaje{position:absolute;top:34%;left:12%;width:76%;height:43%;z-index:4}
+.personaje img{position:relative;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 0 7px #ffa0f040)}
+.sombra{position:absolute;bottom:0;left:22%;width:56%;height:5%;background:#2d004059;border-radius:50%;filter:blur(8px)}
+.play{position:absolute;bottom:10%;left:23%;width:54%;z-index:7;animation:aparecer 1s 1s both;transition:transform .15s}
+.play:after{mask-image:url(botonplay.png);-webkit-mask-image:url(botonplay.png);animation-duration:4s}
+.play:active,.agarrar:active{transform:translateY(4px) scale(.94)}
+.sonido{position:absolute;right:12px;top:max(8px,env(safe-area-inset-top));width:clamp(42px,13vw,60px);aspect-ratio:1;z-index:30;cursor:pointer}
+.sonido img{position:absolute;inset:0;height:100%;object-fit:contain;transition:opacity .2s}
+.audio{opacity:0}
+#control-audio:checked~section .audio{opacity:1}
+#control-audio:checked~section .mute{opacity:0}
+#control-audio:focus-visible~section .sonido{outline:2px solid white}
+.particulas{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.particulas span{position:absolute;bottom:-30px;color:#ffe8a1;text-shadow:0 0 8px #ffb0e9;animation:flotar 13s linear infinite;font-size:14px}
+.particulas span:nth-child(odd){left:8%}
+.particulas span:nth-child(even){right:8%;color:#ffa8ed}
+.particulas span:nth-child(3n){animation-delay:-5s;left:17%}
+.particulas span:nth-child(4n){animation-delay:-9s;right:17%;left:auto}
+.particulas span:nth-child(5n){animation-duration:19s;animation-delay:-12s}
+.particulas span:nth-child(7n){animation-duration:16s;animation-delay:-3s}
+.particulas span:nth-child(11n){animation-delay:-8s}
+.particulas span:nth-child(2n){animation-duration:17s}
+.pantalla-juego{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(42px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom));gap:4px}
+.zona-maquina{position:relative;flex:none;width:min(99%,calc((100dvh - 155px)*.75));aspect-ratio:1086/1448;isolation:isolate}
+.maquina{position:absolute;inset:0;height:100%;z-index:1}
+.cabina{position:absolute;left:11.7%;top:23.2%;width:76.6%;height:52.2%;overflow:hidden;z-index:2}
+.peluches{position:absolute;bottom:1%;left:0;width:100%;height:36%;object-fit:fill;z-index:1}
+.riel{position:absolute;top:1%;left:2%;width:96%;height:2.6%;border-radius:5px;background:linear-gradient(#fff,#a6a0c0,#534267,#e6ddf5);box-shadow:0 0 5px #fff6;z-index:2}
+.carro{position:absolute;top:0;left:50%;width:27%;height:100%;transform:translateX(-50%);z-index:3}
+.soporte{position:absolute;top:0;left:30%;width:40%;height:5%;border-radius:5px;background:linear-gradient(#ffb3ec,#dd29ab,#772098);z-index:2}
+.cable{position:absolute;top:3%;left:48%;width:4%;height:8%;background:linear-gradient(90deg,#584c69,#fff,#8f829f);z-index:1}
+.garra{position:absolute;left:0;top:11%;width:100%;transform-origin:50% 0;z-index:3}
+.garra img{filter:drop-shadow(0 2px 3px #29003f66)}
+.cristal{position:absolute;left:10.2%;top:21.4%;width:79.6%;height:56%;object-fit:fill;opacity:.25;z-index:4;pointer-events:none}
+.controles{position:relative;display:flex;align-items:center;justify-content:space-around;width:91%;height:clamp(72px,13dvh,112px);flex:none;z-index:5;background:linear-gradient(160deg,#972597e8,#3a155fe8);border:1px solid #f8a5eb;border-radius:20px;box-shadow:inset 0 2px 5px #fff4,0 4px 10px #26003788}
+.joystick{position:relative;width:44%;height:100%;touch-action:none;cursor:grab}
+.joystick:active{cursor:grabbing}
+.palanca{position:absolute;bottom:30%;left:50%;width:44%;height:66%;transform:translateX(-50%);transform-origin:center bottom;pointer-events:none}
+.flecha{position:absolute;bottom:15%;color:#fff;font-size:15px;pointer-events:none}
+.izq{left:2%}
+.der{right:2%}
+.agarrar{width:44%;height:96%;transition:transform .15s}
+.agarrar img{height:100%;object-fit:contain}
+.agarrar:disabled{opacity:.55;cursor:default}
+.estado{position:relative;z-index:5;color:white;text-align:center;font-size:clamp(10px,3vw,13px);font-weight:bold;text-shadow:0 1px 5px #2b003e;min-height:15px}
+@keyframes aparecer{from{opacity:0}to{opacity:1}}
+@keyframes entrada{from{opacity:0;transform:translateY(-65px) scale(.85)}75%{opacity:1;transform:translateY(4px) scale(1.025)}to{opacity:1;transform:none}}
+@keyframes luz{from{opacity:.3}to{opacity:.9}}
+@keyframes reflejo{0%,65%{background-position:100% 0;opacity:0}70%{opacity:1}90%{background-position:0 0;opacity:1}100%{opacity:0}}
+@keyframes flotar{0%{opacity:0;transform:translateY(0)}15%{opacity:.55}80%{opacity:.6}100%{opacity:0;transform:translate(10px,-110dvh) rotate(20deg)}}
+@media(max-height:650px){.titulo{top:5%;width:85%;left:7.5%}.logo img,.titulo img{max-height:25dvh}.personaje{top:35%;height:39%}.play{bottom:8%;width:45%;left:27.5%}.zona-maquina{width:min(99%,calc((100dvh - 145px)*.75))}}
+@media(prefers-reduced-motion:reduce){.particulas,.titulo:after,.play:after{display:none}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.pantalla-juego{padding:max(4px,env(safe-area-inset-top)) 0 max(4px,env(safe-area-inset-bottom));gap:0;justify-content:center}
+.pantalla-juego .sonido{width:44px;right:5px;top:max(5px,env(safe-area-inset-top))}
+.zona-maquina{width:min(100%,calc((100dvh - 94px)*.75));aspect-ratio:1086/1448;flex:none}
+.cabina{left:11.8%;top:23.5%;width:76.4%;height:52.1%;touch-action:none;cursor:crosshair}
+.peluches{left:-3%;width:106%;bottom:0;height:auto;max-height:39%;object-fit:fill;z-index:2}
+.carro{width:23%;z-index:3}
+.riel{z-index:2;opacity:.75}
+.cristal{left:11.8%;top:23.5%;width:76.4%;height:52.1%;opacity:.09;object-fit:fill;z-index:4;border-radius:2%;clip-path:inset(3% 4% 3% 4%)}
+.controles{height:clamp(64px,10dvh,90px);width:88%;margin-top:-2px;border-radius:16px;background:linear-gradient(160deg,#a525b4,#4b1769);box-shadow:inset 0 2px 4px #fff5,0 3px 8px #26003788}
+.estado{font-size:11px;min-height:15px;line-height:15px}
+.palanca{height:72%}
+@media(max-height:650px){.zona-maquina{width:min(100%,calc((100dvh - 90px)*.75))}}
+.cabina .peluches{z-index:4;pointer-events:none;transform-origin:center bottom}
+.cabina .carro{z-index:3}
+.cristal{z-index:5}
+.garra img{transform-origin:50% 12%;transition:transform .32s ease}
+.garra.abierta > img:first-child{transform:scaleX(1.13)}
+.garra.cerrada > img:first-child{transform:scaleX(.78)}
+.peluches.reaccion{animation:reaccion-peluches .45s ease both}
+@keyframes reaccion-peluches{0%,100%{transform:none}35%{transform:scaleY(.95) translateY(2px)}70%{transform:scaleY(1.025)}}
+.brillo-maquina{position:absolute;inset:12% 9% 8%;border-radius:12%;box-shadow:0 0 12px #ff51dd66,inset 0 0 8px #ff51dd44;pointer-events:none;z-index:6;animation:neon-maquina 3s ease-in-out infinite alternate}
+@keyframes neon-maquina{from{opacity:.15}to{opacity:.8}}
+.agarrar.activa img{filter:drop-shadow(0 0 9px #ff9bea)}
+.agarrar.activa:disabled{opacity:.8}
+.cabina{isolation:isolate}
+.captura-real{position:absolute;left:50%;top:74%;width:86%;height:auto;transform:translateX(-50%);z-index:-1;pointer-events:none;filter:drop-shadow(0 3px 3px #17032888)}
+.garra{isolation:isolate}
+.garra>img:first-child{position:relative;z-index:1}
+.captura-real[hidden],.entrega-real[hidden]{display:none!important}
+.entrega-real{position:absolute;left:50%;top:88.5%;width:17%;height:12%;object-fit:contain;transform:translate(-50%,-50%);z-index:7;pointer-events:none;animation:salida-real .35s ease-out both}
+.captura-real.dorado,.entrega-real.dorado{filter:drop-shadow(0 0 5px #ffdb55)}
+.capturando .brillo-maquina{animation-duration:1.2s}
+.capturando .joystick{opacity:.65;cursor:default}
+.pantalla-juego .zona-maquina{width:min(100%,calc((100dvh - max(4px,env(safe-area-inset-top)) - max(4px,env(safe-area-inset-bottom)) - clamp(64px,10dvh,90px) - 19px)*.75))}
+.cabina .peluches{z-index:10!important}
+.cabina .carro{z-index:3!important}
+.captura-real{top:68%;width:78%;transform:translateX(-50%);}
+
+/* Beta 2.7 — controles originales, iluminación por fase y entrega física */
+.palanca{bottom:4%;left:50%;width:65%;height:92%;transform-origin:50% 88%;pointer-events:none}
+.palanca img{height:100%;width:100%;object-fit:contain;object-position:center bottom}
+.brillo-maquina{inset:18% 10% 22%;border-radius:8%;box-shadow:0 0 13px #ff64d966,inset 0 0 15px #ff64d933;transition:box-shadow .4s;animation:neon-maquina 3s ease-in-out infinite alternate}
+[data-fase="drop"] .brillo-maquina{box-shadow:0 0 16px #55e8ff99,inset 0 0 22px #55e8ff55}
+[data-fase="hold"] .brillo-maquina{box-shadow:0 0 22px #ff8beabb,inset 0 0 28px #ff8bea77}
+[data-fase="rise"] .brillo-maquina,[data-fase="deliver"] .brillo-maquina{box-shadow:0 0 18px #bda0ffbb,inset 0 0 18px #bda0ff55}
+.especial .brillo-maquina{box-shadow:0 0 24px #ffd65dbb,inset 0 0 32px #ffc83e88;animation-duration:1s}
+.captura-real.dorado{filter:drop-shadow(0 0 5px #ffdf65) drop-shadow(0 0 12px #ffc334);animation:oro-pulso 1s ease-in-out infinite alternate}
+@keyframes oro-pulso{to{filter:drop-shadow(0 0 9px #fff3b2) drop-shadow(0 0 17px #ffb820)}}
+.entrega-real{top:88.5%;width:17%;height:12%;object-fit:contain;transform:translate(-50%,-50%) rotate(65deg);animation:caida-lateral .8s both;filter:drop-shadow(2px 4px 3px #1b0629aa)}
+@keyframes caida-lateral{0%{opacity:0;transform:translate(-50%,-70%) rotate(-12deg) scale(.83)}15%{opacity:1}55%{transform:translate(-50%,-37%) rotate(78deg) scale(1.03)}72%{transform:translate(-50%,-57%) rotate(56deg)}100%{opacity:1;transform:translate(-50%,-50%) rotate(65deg)}}
+.halo-entrega{position:absolute;left:50%;top:88.5%;width:25%;height:11%;transform:translate(-50%,-50%);border-radius:35%;opacity:0;pointer-events:none;z-index:6;background:radial-gradient(ellipse,#fff5 0,#f7a2ff66 35%,transparent 72%);transition:opacity .3s}
+.entregado .halo-entrega{opacity:1;animation:halo-pulso 1.6s ease-in-out infinite alternate}
+.especial .halo-entrega{background:radial-gradient(ellipse,#fffacaaa 0,#ffcf4288 40%,transparent 73%);filter:drop-shadow(0 0 7px #ffce48)}
+@keyframes halo-pulso{to{opacity:.5;transform:translate(-50%,-50%) scale(.85)}}
+.especial .entrega-real.dorado{filter:drop-shadow(0 0 5px #fff1a3) drop-shadow(0 0 11px #ffc627)}
+@media(prefers-reduced-motion:reduce){.entrega-real{animation:none!important}.halo-entrega,.captura-real.dorado,.brillo-maquina{animation:none!important}}
+
+/* Beta 2.10: carga real, independiente de imágenes externas */
+.pantalla-carga{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;background:radial-gradient(ellipse at 50% 32%,#69227d,#241038 60%,#190b2b);color:#fff;text-align:center;transition:opacity .65s,visibility .65s}
+.pantalla-carga h1{font-size:clamp(22px,6vw,32px);color:#ffccf5;text-shadow:0 0 14px #ff53cd}
+.carga-garra{width:84px;height:100px;transform-origin:center top;animation:carga-balanceo 1.7s ease-in-out infinite alternate;filter:drop-shadow(0 0 8px #ff58da)}
+@keyframes carga-balanceo{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+#carga-progreso{width:min(85%,300px);height:14px;border:1px solid #e99deb;border-radius:20px;overflow:hidden;appearance:none;background:#321244;color:#fa59cf}
+#carga-progreso::-webkit-progress-bar{background:#321244}#carga-progreso::-webkit-progress-value{background:linear-gradient(90deg,#ba49ff,#ff64d6);transition:width .25s}#carga-progreso::-moz-progress-bar{background:linear-gradient(90deg,#ba49ff,#ff64d6)}
+#carga-porcentaje{font-weight:bold;font-variant-numeric:tabular-nums}#carga-error{font-size:12px;overflow-wrap:anywhere;color:#ffd3ed}#carga-reintentar{padding:10px 22px;background:#a925a3;color:white;border-radius:20px;border:1px solid #ffb9ed;font-weight:bold}
+.cargando .pantalla-inicio{visibility:hidden;opacity:0}.cargando .pantalla-inicio *,.cargando .pantalla-inicio *:after{animation-play-state:paused!important}
+.carga-lista .pantalla-carga{opacity:0;visibility:hidden;pointer-events:none}.carga-lista .carga-garra,.jugando .pantalla-inicio *,.jugando .pantalla-inicio *:after{animation-play-state:paused!important}
+
+/* Beta 2.11: arte de carga, coordenadas relativas a la imagen original */
+.pantalla-carga{padding:0;gap:0;container-type:size;overflow:hidden}
+.arte-carga{position:relative;width:min(100cqw,56.28cqh);aspect-ratio:941/1672;flex:none}
+.arte-carga>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.arte-carga #carga-progreso{position:absolute;left:11.6%;top:88.05%;width:76.8%;height:3.9%;border:0;border-radius:999px;background:transparent;overflow:hidden;display:block}
+.arte-carga #carga-progreso::-webkit-progress-bar{background:transparent}
+.arte-carga #carga-progreso::-webkit-progress-value{border-radius:999px;background:linear-gradient(180deg,#ffb5f1,#ff3ec8 52%,#a725e8);box-shadow:inset 0 0 7px #fff9}
+.arte-carga #carga-progreso::-moz-progress-bar{border-radius:999px;background:linear-gradient(180deg,#ffb5f1,#ff3ec8 52%,#a725e8)}
+.arte-carga #carga-porcentaje{position:absolute;left:11.6%;top:88.05%;width:76.8%;height:3.9%;display:grid;place-items:center;font-size:clamp(12px,4cqw,23px);color:white;text-shadow:0 1px 4px #37034d,0 0 5px #37034d}
+.carga-estado{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.error-carga .carga-estado,.error-carga #carga-error,.error-carga #carga-reintentar{position:absolute;z-index:2;left:5%;width:90%;height:auto;clip-path:none;background:#241038f5;padding:10px;border-radius:10px}
+.error-carga .carga-estado{top:37%}.error-carga #carga-error{top:45%;max-height:22%;overflow:auto}.error-carga #carga-reintentar{top:69%}
+
+/* Fase 3: composición proporcional al PNG de victoria (941 x 1672). */
+.pantalla-victoria{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:#230b39;container-type:size;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .8s,visibility .8s;overflow:hidden}
+.victoria-activa .pantalla-victoria{visibility:visible;opacity:1;pointer-events:auto}
+.victoria-activa .pantalla-inicio,.victoria-activa .pantalla-juego{visibility:hidden;pointer-events:none;opacity:0}
+.victoria-activa .pantalla-juego *{animation-play-state:paused!important}
+.arte-victoria{position:relative;width:min(100cqw,56.28cqh);aspect-ratio:941/1672;container-type:inline-size;overflow:hidden;isolation:isolate}
+.fondo-victoria{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.peluche-victoria{position:absolute;left:65%;top:5%;width:24%;height:20%;display:grid;place-items:center;z-index:3;transform-origin:50% 85%;animation:entrada-peluche .8s .2s both,flotar-premio 2.8s 1s ease-in-out infinite alternate;filter:drop-shadow(0 5px 5px #35033c88)}
+.peluche-victoria img{width:100%;height:100%;object-fit:contain}
+.premio-victoria{position:absolute;left:48.5%;top:77.0%;width:40.5%;height:3.3%;display:grid;place-items:center;white-space:nowrap;font-size:8.1cqw;line-height:1;font-weight:900;color:#ffe46c;text-shadow:0 2px 2px #75004b,0 0 8px #ff9a00;z-index:4}
+.premio-victoria.fichas{font-size:5.6cqw}
+.reclamar-victoria{position:absolute;left:5.5%;top:86.5%;width:89%;height:8.8%;border-radius:999px;z-index:5;cursor:pointer;touch-action:manipulation;transition:box-shadow .2s,background .2s}
+.reclamar-victoria:hover,.reclamar-victoria:focus-visible{outline:2px solid white;box-shadow:0 0 15px #ffe597;background:#ffffff12}
+.reclamar-victoria:active{background:#ffffff38}
+.confeti-victoria{position:absolute;inset:0 0 34%;overflow:hidden;pointer-events:none;z-index:2}
+.confeti-victoria i{position:absolute;left:var(--x);top:-5%;width:1.3%;height:1.8%;opacity:0;border-radius:2px}
+.victoria-activa .confeti-victoria i{animation:confeti-final var(--dur) var(--delay) ease-in both}
+.victoria-dorada .peluche-victoria{filter:drop-shadow(0 0 12px #ffdb39) drop-shadow(0 0 22px #fff1a1)}
+.victoria-dorada .premio-victoria{color:#fff5ac;text-shadow:0 0 8px #ffb800,0 2px 2px #6b2800}
+@keyframes entrada-peluche{from{opacity:0;scale:.35}to{opacity:1;scale:1}}
+@keyframes flotar-premio{from{transform:rotate(-8deg)}to{transform:rotate(5deg)}}
+@keyframes confeti-final{0%{opacity:0;transform:translate(0,0) rotate(0)}12%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--drift),75cqh) rotate(560deg)}}
+@media(prefers-reduced-motion:reduce){.peluche-victoria,.confeti-victoria i{animation:none!important}.pantalla-victoria{transition:none}}
